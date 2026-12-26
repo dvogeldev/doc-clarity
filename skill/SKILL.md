@@ -43,10 +43,10 @@ Nothing climbs until the person passes the last rung's check. Your part is to dr
 
 ## Checks
 
-For each full-STE or 80-percent file you wrote, run the checker with the absolute path of this skill's folder:
+For each full-STE or 80-percent file you wrote, run the checker with `<skill folder>` replaced by the absolute path of the folder that holds this SKILL.md:
 
 ```bash
-python /home/david/.agents/skills/doc-clarity/_tools/ste_check.py <output file> --audience machine --check <output file>.check.md
+python3 "<skill folder>/_tools/ste_check.py" <output file> --audience machine --check <output file>.check.md
 ```
 
 Use `--audience human` for the 80-percent file. Do not run the checker on an ISO plain-language file. The `--check` option names the check file; without it, the checker writes `check.md` beside the input, which collides when two outputs share a folder.

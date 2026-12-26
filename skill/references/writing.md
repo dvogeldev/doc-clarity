@@ -109,11 +109,11 @@ The first heading of a human file states the reader's task. The first heading of
 
 ## Check command
 
-Run one command for each STE file you wrote. Use the absolute path of the skill's folder.
+Run one command for each STE file you wrote. Replace `<skill folder>` with the absolute path of the folder that holds SKILL.md.
 
 ```bash
-python /home/david/.agents/skills/doc-clarity/_tools/ste_check.py <machine file> --audience machine --check <machine file>.check.md
-python /home/david/.agents/skills/doc-clarity/_tools/ste_check.py <80-percent file> --audience human --check <80-percent file>.check.md
+python3 "<skill folder>/_tools/ste_check.py" <machine file> --audience machine --check <machine file>.check.md
+python3 "<skill folder>/_tools/ste_check.py" <80-percent file> --audience human --check <80-percent file>.check.md
 ```
 
 Run a command only for a file you wrote. Do not run the checker on the ISO file. The person is that file's check.
