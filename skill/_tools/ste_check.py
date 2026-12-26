@@ -30,7 +30,7 @@ APPROVED = {
     "assist": "help", "attempt": "try", "demonstrate": "show",
     "indicate": "show", "determine": "find out", "employ": "use",
     "ensure": "make sure", "implement": "carry out", "initiate": "start",
-    "methodology": "method", "notify": "tell", "portion": "part",
+    "methodology": "method", "monitor": "check", "notify": "tell", "portion": "part",
     "possess": "have", "purchase": "buy", "transmit": "send",
     "verify": "check", "remainder": "rest", "a number of": "several",
     "the majority of": "most", "whether or not": "whether",
@@ -50,12 +50,29 @@ PASSIVE_RE = re.compile(
 
 
 def visible_text(md: str) -> str:
-    """Strip frontmatter, fenced code, and headings; keep prose and tables."""
+    """Return the prose and table text, one block on each line."""
     md = re.sub(r"\A---\n.*?\n---\n", "", md, flags=re.S)
-    md = re.sub(r"```.*?```", " ", md, flags=re.S)
-    md = re.sub(r"^\s*#.*$", " ", md, flags=re.M)
-    md = re.sub(r"^\s*[-| :]+[-|]+\s*$", " ", md, flags=re.M)  # table rules
-    return re.sub(r"\s+", " ", md).strip()
+    md = re.sub(r"```.*?```", "\n\n", md, flags=re.S)
+    md = re.sub(r"^[ \t]*#.*$", "\n", md, flags=re.M)
+    md = re.sub(r"^[ \t]*[-| :]+[-|]+[ \t]*$", "\n", md, flags=re.M)  # table rules
+    # A list item or a table cell is its own text unit, even with no full stop.
+    md = re.sub(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+", "\n\n", md, flags=re.M)
+    md = re.sub(r"^[ \t]*\|.*$",
+                lambda m: "\n\n" + m.group(0).replace("|", "\n\n") + "\n\n",
+                md, flags=re.M)
+    blocks = (re.sub(r"\s+", " ", b).strip() for b in re.split(r"\n\s*\n", md))
+    return "\n".join(b for b in blocks if b)
+
+
+def word_pattern(term: str) -> str:
+    """Match a listed term. A single word also matches -s, -ed, and -ing."""
+    if " " in term:
+        return rf"\b{re.escape(term)}\b"
+    if term.endswith("e"):
+        return rf"\b{term[:-1]}(?:e|es|ed|ing)\b"
+    if term.endswith("y"):
+        return rf"\b{term[:-1]}(?:y|ies|ied|ying)\b"
+    return rf"\b{term}(?:{term[-1]}?(?:ed|ing)|e?s)?\b"
 
 
 def check(path: Path, audience: str) -> tuple[list[str], list[str]]:
@@ -65,14 +82,14 @@ def check(path: Path, audience: str) -> tuple[list[str], list[str]]:
     limit = MAX_WORDS[audience]
     hard, soft = [], []
 
-    sentences = [s for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()]
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+|\n", text) if s.strip()]
     for i, sent in enumerate(sentences, 1):
         n = len(WORD_RE.findall(sent))
         if n > limit:
             hard.append(f"S{i}: {n} words (max {limit}): {sent[:70]}")
 
     for bad, good in APPROVED.items():
-        if re.search(rf"\b{re.escape(bad)}\b", low):
+        if re.search(word_pattern(bad), low):
             hard.append(f"word: '{bad}' -> '{good}'")
 
     for m in VERB_NOUN_RE.finditer(text):
